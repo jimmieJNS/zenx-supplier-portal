@@ -7,9 +7,9 @@ $base = 'index.php?main_page=zenx_supplier';
 <style>
 .zsp{max-width:1100px;margin:0 auto;padding:16px;color:inherit}
 .zsp .card{border:1px solid #cbd5e1;border-radius:12px;padding:16px;margin:14px 0;background:rgba(148,163,184,.08)}
-.zsp .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
-.zsp .tabs a,.zsp .btn{display:inline-flex;align-items:center;min-height:42px;padding:9px 16px;border:2px solid #0369a1;border-radius:999px;color:#0369a1;background:#fff;font-weight:700;text-decoration:none;cursor:pointer}
-.zsp .tabs a.on,.zsp .btn.primary{background:#0369a1;color:#fff}
+.zsp .zsp-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.zsp .zsp-tabs a,.zsp .btn{display:inline-flex;align-items:center;min-height:42px;padding:9px 16px;border:2px solid #0369a1;border-radius:999px;color:#0369a1;background:#fff;font-weight:700;text-decoration:none;cursor:pointer}
+.zsp .zsp-tabs a.on,.zsp .btn.primary{background:#0369a1;color:#fff}
 .zsp .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
 .zsp .stat{border:1px solid #cbd5e1;border-radius:12px;padding:14px}
 .zsp .stat b{font-size:28px;display:block}
@@ -20,39 +20,117 @@ $base = 'index.php?main_page=zenx_supplier';
 .zsp label{display:block;font-weight:700;margin:10px 0 4px}
 .zsp .ok{background:#dcfce7;color:#14532d;padding:12px;border-radius:10px}
 .zsp .err{background:#fee2e2;color:#7f1d1d;padding:12px;border-radius:10px}
+.zsp .split{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.zsp .split .card{margin:0}
+.zsp .hp{position:absolute;left:-9999px;top:-9999px;height:0;overflow:hidden}
+@media(max-width:820px){.zsp .split{grid-template-columns:1fr}}
+.zsp .previewbar{background:#fef3c7;color:#713f12;border:2px solid #d97706;border-radius:12px;padding:14px 16px;margin:14px 0;font-weight:600}
+@media(prefers-color-scheme:dark){.zsp .previewbar{background:#451a03;color:#fde68a;border-color:#d97706}}
 .zsp .pill{display:inline-block;padding:2px 10px;border-radius:999px;background:#e2e8f0;color:#1e293b;font-weight:700}
-@media(prefers-color-scheme:dark){.zsp .tabs a,.zsp .btn{background:#0f172a;color:#7dd3fc}.zsp .tabs a.on,.zsp .btn.primary{background:#0369a1;color:#fff}}
+@media(prefers-color-scheme:dark){.zsp .zsp-tabs a,.zsp .btn{background:#0f172a;color:#7dd3fc}.zsp .zsp-tabs a.on,.zsp .btn.primary{background:#0369a1;color:#fff}}
 </style>
 <div class="zsp">
 <h1>Supplier Portal</h1>
 <?php if ($zspMsg): ?><p class="ok"><?= $e($zspMsg) ?></p><?php endif; ?>
 <?php if ($zspErr): ?><p class="err"><?= $e($zspErr) ?></p><?php endif; ?>
+<?php if (!empty($zspPreview) && $zspSupplier): ?>
+<div class="previewbar">👁 <strong>Admin preview — this is exactly what <?= $e($zspSupplier['company'] ?: $zspSupplier['email']) ?> sees.</strong>
+Read-only: proposals, tracking, uploads, downloads and password changes are blocked in preview.
+Preview ends <?= $e(date('g:i A', (int)$zspPreviewExp)) ?>.
+<form method="post" action="<?= $e($base) ?>" style="display:inline">
+<input type="hidden" name="zsp_action" value="exit_preview">
+<input type="hidden" name="zsp_token" value="<?= $e($zspToken) ?>">
+<button class="btn primary" type="submit">Exit preview</button></form></div>
+<script>(function(){document.querySelectorAll('.zsp form').forEach(function(f){
+ var a=f.querySelector('input[name="zsp_action"]');
+ if(a && a.value!=='exit_preview' && a.value!=='logout'){
+   f.querySelectorAll('button[type="submit"],input[type="submit"]').forEach(function(b){
+     b.disabled=true;b.title='Blocked in admin preview (read-only)';b.style.opacity='.55';});
+ }});})();</script>
+<?php endif; ?>
 
 <?php if (!$zspSupplier): ?>
-  <div class="card" style="max-width:480px">
+  <?php $old = static fn($k) => $e($zspSignupOld[$k] ?? ''); ?>
+  <div class="split">
+  <div class="card">
     <h2>Supplier sign in</h2>
     <?php if (empty($zspSettings['portal_enabled'])): ?><p>The supplier portal is turned off right now.</p><?php endif; ?>
     <form method="post" action="<?= $e($base) ?>">
       <input type="hidden" name="zsp_action" value="login">
       <input type="hidden" name="zsp_token" value="<?= $e($zspToken) ?>">
-      <label>Email</label><input type="email" name="email" required autocomplete="username" style="width:100%">
+      <label>Username or email</label><input type="text" name="email" required autocomplete="username" style="width:100%">
       <label>Password</label><input type="password" name="password" required autocomplete="current-password" style="width:100%">
       <p><button class="btn primary" type="submit">Sign in</button></p>
-      <p>Accounts are created by the store. You only see products and orders assigned to your company.</p>
+      <p>Already have an account? Sign in here. You only see products and orders assigned to your company.</p>
     </form>
+  </div>
+  <div class="card">
+    <h2>New supplier? Sign up</h2>
+    <?php if (empty($zspSettings['portal_enabled'])): ?><p>The supplier portal is turned off right now.</p>
+    <?php elseif (empty($zspSettings['allow_signup'])): ?><p>Sign-up is turned off right now. Please contact the store for an account.</p>
+    <?php else: ?>
+    <?php $selfMap=!empty($zspSettings['allow_signup_self_map']);
+      $choices=$selfMap?ZenxSupplierPortalManager::signupChoices():['vendors'=>[],'manufacturers'=>[]]; ?>
+    <p>Create your own username and password and sign in right away.
+    <?php if($selfMap): ?><strong>Pick your vendor or manufacturer below and your
+    products and orders show up immediately.</strong> Pick only your own company —
+    the store is notified of every pick and checks it.
+    <?php else: ?><strong>Your products and orders appear once the store assigns your company</strong> —
+    until then your account shows no products, for everyone's security.<?php endif; ?></p>
+    <form method="post" action="<?= $e($base) ?>">
+      <input type="hidden" name="zsp_action" value="signup">
+      <input type="hidden" name="zsp_token" value="<?= $e($zspToken) ?>">
+      <div class="hp" aria-hidden="true"><label>Website</label><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+      <label>Company</label><input type="text" name="company" required value="<?= $old('company') ?>" autocomplete="organization" style="width:100%">
+      <label>Your name</label><input type="text" name="contact_name" required value="<?= $old('contact_name') ?>" autocomplete="name" style="width:100%">
+      <label>Email</label><input type="email" name="email" required value="<?= $old('email') ?>" autocomplete="email" style="width:100%">
+      <label>Choose a username</label><input type="text" name="username" required value="<?= $old('username') ?>"
+        pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,31}" autocomplete="username" style="width:100%"
+        title="3-32 characters: letters, numbers, dot, dash or underscore">
+      <label>Phone (optional)</label><input type="tel" name="phone" value="<?= $old('phone') ?>" autocomplete="tel" style="width:100%">
+      <?php if($selfMap): ?>
+      <label>Your vendor / manufacturer — pick yours</label>
+      <select name="signup_mapping" required style="width:100%">
+        <option value="">— pick your vendor or manufacturer —</option>
+        <?php if($choices['vendors']): ?><optgroup label="Vendors">
+        <?php foreach($choices['vendors'] as $v): $val='vendor:'.rawurlencode((string)$v['vendor']); ?>
+        <option value="<?= $e($val) ?>" <?= ($zspSignupOld['signup_mapping']??'')===$val?'selected':'' ?>><?= $e($v['vendor'].' ('.(int)$v['c'].' products)') ?></option>
+        <?php endforeach; ?></optgroup><?php endif; ?>
+        <?php if($choices['manufacturers']): ?><optgroup label="Manufacturers">
+        <?php foreach($choices['manufacturers'] as $mf): $val='mfr:'.(int)$mf['manufacturers_id']; ?>
+        <option value="<?= $e($val) ?>" <?= ($zspSignupOld['signup_mapping']??'')===$val?'selected':'' ?>><?= $e($mf['manufacturers_name'].' ('.(int)$mf['c'].' products)') ?></option>
+        <?php endforeach; ?></optgroup><?php endif; ?>
+        <option value="none" <?= ($zspSignupOld['signup_mapping']??'')==='none'?'selected':'' ?>>Not listed / not sure — store will assign me</option>
+      </select>
+      <label>If not listed, vendor name you supply under</label>
+      <input type="text" name="requested_vendor" value="<?= $old('requested_vendor') ?>" style="width:100%"
+        placeholder="Helps the store assign your products">
+      <?php else: ?>
+      <label>Vendor name you supply under (if known)</label>
+      <input type="text" name="requested_vendor" value="<?= $old('requested_vendor') ?>" style="width:100%"
+        placeholder="Helps the store assign your products">
+      <?php endif; ?>
+      <label>Choose a password (10+ characters)</label>
+      <input type="password" name="password" required minlength="10" autocomplete="new-password" style="width:100%">
+      <label>Confirm password</label>
+      <input type="password" name="password_confirm" required minlength="10" autocomplete="new-password" style="width:100%">
+      <p><button class="btn primary" type="submit">Sign up</button></p>
+    </form>
+    <?php endif; ?>
+  </div>
   </div>
 <?php else: ?>
   <p>Signed in as <strong><?= $e($zspSupplier['company'] ?: $zspSupplier['email']) ?></strong>
      (<?= $e($zspSupplier['email']) ?>)</p>
-  <nav class="tabs">
+  <nav class="zsp-tabs">
     <?php foreach (['dashboard'=>'Dashboard','products'=>'My Products','orders'=>'My Orders',
-      'proposals'=>'Proposals','reports'=>'Reports','account'=>'Account'] as $k=>$label): ?>
+      'proposals'=>'Proposals','price_sheets'=>'Price Sheets','reports'=>'Reports','account'=>'Account'] as $k=>$label): ?>
       <a class="<?= $view===$k?'on':'' ?>" href="<?= $e($base.'&view='.$k) ?>"><?= $e($label) ?></a>
     <?php endforeach; ?>
     <form method="post" action="<?= $e($base) ?>" style="display:inline">
       <input type="hidden" name="zsp_action" value="logout">
       <input type="hidden" name="zsp_token" value="<?= $e($zspToken) ?>">
-      <button class="btn" type="submit">Sign out</button>
+      <button class="btn" type="submit"><?= !empty($zspPreview)?'Exit preview':'Sign out' ?></button>
     </form>
   </nav>
 
@@ -163,11 +241,45 @@ $base = 'index.php?main_page=zenx_supplier';
     <?php $r->MoveNext();} if(!$any): ?><tr><td colspan="6">No proposals yet. Send one from My Products.</td></tr><?php endif; ?>
     </table></div>
 
+
+  <?php elseif ($view==='price_sheets'): ?>
+    <?php if(empty($zspSupplier['can_price_sheets']) || empty($zspSettings['allow_price_sheet_uploads'])): ?>
+      <p>Price sheet uploads are turned off for your account.</p>
+    <?php else: $sheets=ZenxSupplierPortalManager::priceSheets((int)$zspSupplier['supplier_id'],500,0,'',true); ?>
+    <div class="card"><h2>Upload a price sheet</h2>
+      <p>Send the store your current price sheet (PDF, Excel, CSV/TSV, ODS, TXT, JPG or PNG,
+      up to <?= (int)$zspSettings['price_sheet_max_mb'] ?> MB). It goes to the store for review —
+      <strong>nothing changes automatically</strong>.</p>
+      <form method="post" enctype="multipart/form-data" action="<?= $e($base.'&view=price_sheets') ?>">
+        <input type="hidden" name="zsp_action" value="price_sheet">
+        <input type="hidden" name="zsp_token" value="<?= $e($zspToken) ?>">
+        <label>Title</label><input type="text" name="title" placeholder="e.g. 2027 dealer price list" style="width:100%">
+        <label>Effective date (optional)</label><input type="date" name="effective_date">
+        <label>Price sheet file</label>
+        <input type="file" name="price_sheet" required accept=".pdf,.xlsx,.xls,.xlsm,.csv,.tsv,.ods,.txt,.jpg,.jpeg,.png">
+        <label>Note (optional)</label><textarea name="note" rows="3" style="width:100%" placeholder="What changed?"></textarea>
+        <p><button class="btn primary" type="submit">Upload price sheet</button></p>
+      </form>
+    </div>
+    <div class="card"><h2>Current price list on file</h2><p>These are the current list(s) the store has on file for you, plus any sheets you uploaded. Older historical lists are kept by the store and are not shown here.</p>
+    <?php if(!$sheets): ?><p>No price sheets uploaded yet.</p><?php else: ?>
+    <div class="wrap"><table><tr><th>On file</th><th>Title / file</th><th>Effective</th><th>Size</th><th>Status</th><th>Store note</th><th></th></tr>
+    <?php foreach($sheets as $sh): ?><tr>
+      <td><?= $e($sh['date_added']) ?></td>
+      <td><strong><?= $e($sh['title']) ?></strong><br><?= $e($sh['original_name']) ?></td>
+      <td><?= $e($sh['effective_date'] ?: '—') ?></td>
+      <td><?= $e(number_format((int)$sh['file_size']/1024,1)) ?> KB</td>
+      <td><span class="pill"><?= !empty($sh['is_current']) ? 'Current' : $e(ucfirst($sh['status'])) ?></span></td>
+      <td><?= $e($sh['review_note']) ?></td>
+      <td><a class="btn" href="<?= $e($base.'&download_sheet='.(int)$sh['sheet_id']) ?>">Download</a></td>
+    </tr><?php endforeach; ?></table></div><?php endif; ?></div>
+    <?php endif; ?>
+
   <?php elseif ($view==='reports'): ?>
     <?php if(empty($zspSupplier['can_reports'])): ?><p>Reports are turned off for your account.</p>
-    <?php else: $days=in_array((int)($_GET['days']??90),[30,90,365],true)?(int)$_GET['days']:90;
+    <?php else: $days=(int)($_GET['days']??90); if(!in_array($days,[30,90,365],true))$days=90;
       $rep=ZenxSupplierPortalManager::report($zspSupplier,$days); ?>
-    <nav class="tabs"><?php foreach([30,90,365] as $d): ?>
+    <nav class="zsp-tabs"><?php foreach([30,90,365] as $d): ?>
       <a class="<?= $days===$d?'on':'' ?>" href="<?= $e($base.'&view=reports&days='.$d) ?>"><?= $d ?> days</a><?php endforeach; ?></nav>
     <div class="stats">
       <div class="stat"><b><?= (int)($rep['summary']['orders_count']??0) ?></b>Orders</div>
@@ -182,7 +294,7 @@ $base = 'index.php?main_page=zenx_supplier';
 
   <?php elseif ($view==='account'): ?>
     <div class="card" style="max-width:520px"><h2>Account</h2>
-      <p><strong><?= $e($zspSupplier['company']) ?></strong><br><?= $e($zspSupplier['contact_name']) ?><br><?= $e($zspSupplier['email']) ?></p>
+      <p><strong><?= $e($zspSupplier['company']) ?></strong><br><?= $e($zspSupplier['contact_name']) ?><br><?= $e($zspSupplier['email']) ?><?php if(!empty($zspSupplier['username'])): ?><br>Username: <?= $e($zspSupplier['username']) ?><?php endif; ?></p>
       <form method="post" action="<?= $e($base.'&view=account') ?>">
         <input type="hidden" name="zsp_action" value="password">
         <input type="hidden" name="zsp_token" value="<?= $e($zspToken) ?>">
@@ -194,3 +306,4 @@ $base = 'index.php?main_page=zenx_supplier';
   <?php endif; ?>
 <?php endif; ?>
 </div>
+<script>(function(){document.querySelectorAll('.zsp .zsp-tabs a').forEach(function(a){a.addEventListener('click',function(ev){if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey||a.target)return;ev.preventDefault();window.location.href=a.href;});});})();</script>

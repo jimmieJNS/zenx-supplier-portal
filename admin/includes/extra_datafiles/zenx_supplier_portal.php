@@ -7,3 +7,4 @@ if (!defined('TABLE_ZENX_SUPPLIER_PROPOSALS')) define('TABLE_ZENX_SUPPLIER_PROPO
 if (!defined('TABLE_ZENX_SUPPLIER_SHIPMENTS')) define('TABLE_ZENX_SUPPLIER_SHIPMENTS', DB_PREFIX . 'zenx_supplier_shipments');
 if (!defined('TABLE_ZENX_SUPPLIER_AUDIT')) define('TABLE_ZENX_SUPPLIER_AUDIT', DB_PREFIX . 'zenx_supplier_audit');
 if (!defined('TABLE_ZENX_SUPPLIER_SETTINGS')) define('TABLE_ZENX_SUPPLIER_SETTINGS', DB_PREFIX . 'zenx_supplier_settings');
+if (!defined('TABLE_ZENX_SUPPLIER_PRICE_SHEETS')) define('TABLE_ZENX_SUPPLIER_PRICE_SHEETS', DB_PREFIX . 'zenx_supplier_price_sheets');
