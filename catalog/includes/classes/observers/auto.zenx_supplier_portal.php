@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && PHP_SAPI !== 'cli') { die('Illegal Access'); }
 /**
  * zenX Supplier Portal: email enabled suppliers when a checkout order
  * contains their products. Wrapped so it can never break checkout.

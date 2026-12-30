@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && PHP_SAPI !== 'cli') { die('Illegal Access'); }
 /** zenX Supplier Portal storefront controller. */
 require_once dirname(__DIR__, 3) . '/classes/ZenxSupplierPortalManager.php';
 global $db;

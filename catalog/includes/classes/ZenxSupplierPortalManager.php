@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && PHP_SAPI !== 'cli') { die('Illegal Access'); }
 /** zenX Supplier Portal manager. @license GPL v2.0 */
 class ZenxSupplierPortalManager
 {

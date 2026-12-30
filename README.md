@@ -64,3 +64,8 @@ See INSTRUCTIONS.md. GPL v2.0.
   non-executable stored names in a deny-all folder, download only through
   admin or that supplier's portal, review status + note, email alert) and
   a tab-click fix (generic .tabs class renamed, explicit tab JS).
+
+
+## v1.5.2 (2026-12-30)
+
+- Direct-access guards: opening a plugin PHP file by its web address now shows "Illegal Access" instead of a server error.

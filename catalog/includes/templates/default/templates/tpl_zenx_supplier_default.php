@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && PHP_SAPI !== 'cli') { die('Illegal Access'); }
 /** zenX Supplier Portal template. */
 $e = static fn($v) => ZenxSupplierPortalManager::e($v);
 $money = static fn($v) => '$' . number_format((float)$v, 2);

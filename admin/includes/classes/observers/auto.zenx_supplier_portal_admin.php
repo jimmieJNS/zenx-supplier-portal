@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && PHP_SAPI !== 'cli') { die('Illegal Access'); }
 /**
  * zenX Supplier Portal admin: pending proposal / price-sheet badge on the orders page.
  * @license GNU General Public License v2.0

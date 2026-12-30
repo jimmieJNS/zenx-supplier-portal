@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && !is_file('includes/application_top.php')) { die('Illegal Access'); }
 /** Tools > zenX Supplier Portal admin. */
 require 'includes/application_top.php';
 global $db, $messageStack;
@@ -251,7 +252,7 @@ body.zenx-admin-skin.zenx-dark .zsp-admin .pill,body.zenx-dark .zsp-admin .pill,
 <body>
 <?php require DIR_WS_INCLUDES . 'header.php'; ?>
 <div class="zsp-admin">
-<h1>zenX Supplier Portal <span class="pill">v1.5.1</span></h1>
+<h1>zenX Supplier Portal <span class="pill">v1.5.2</span></h1>
 <p>Suppliers sign in at <a href="<?= $e($portalUrl) ?>" target="_blank" rel="noopener"><?= $e($portalUrl) ?></a>
 and only see products/orders assigned to them. <strong>Suppliers sign up themselves, pick their vendor/manufacturer from a dropdown, and see those products/orders immediately — check the Self-picked sign-ups to verify queue on the Suppliers tab and disable/remap anyone who picked wrong.</strong></p>
 <nav class="zsp-tabs">

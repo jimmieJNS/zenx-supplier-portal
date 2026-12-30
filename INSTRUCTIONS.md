@@ -103,3 +103,8 @@ the self-pick dropdown (immediate access) on/off.
 ## Uninstall
 Disable/remove in Plugin Manager. Supplier, proposal, tracking, price-sheet
 and audit tables (and uploaded files) are kept so history is not lost.
+
+
+## v1.5.2 (2026-12-30)
+
+- Direct-access guards: opening a plugin PHP file by its web address now shows "Illegal Access" instead of a server error.
